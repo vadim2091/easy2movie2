@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Easy Movie Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white p-10">
+    <h1 class="text-3xl font-bold mb-10">Панель управления</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+        <!-- Добавление задания -->
+        <div class="bg-slate-800 p-6 rounded-2xl">
+            <h2 class="text-xl font-bold mb-4">Добавить карту</h2>
+            <form id="taskForm" class="flex flex-col gap-3">
+                <input type="text" id="tName" placeholder="Название (Т-Банк)" class="bg-slate-700 p-3 rounded">
+                <input type="number" id="tPrice" placeholder="Цена (🍊)" class="bg-slate-700 p-3 rounded">
+                <input type="text" id="tType" placeholder="Тип (Дебетовая)" class="bg-slate-700 p-3 rounded">
+                <textarea id="tDesc" placeholder="Описание" class="bg-slate-700 p-3 rounded"></textarea>
+                <button type="submit" class="bg-orange-500 p-3 rounded font-bold">Опубликовать</button>
+            </form>
+        </div>
+
+        <!-- Управление выплатами -->
+        <div class="bg-slate-800 p-6 rounded-2xl">
+            <h2 class="text-xl font-bold mb-4">Заявки на вывод</h2>
+            <div id="payoutsList" class="space-y-3">
+                <!-- Сюда прилетят заявки через JS -->
+                <p class="opacity-50">Загрузка заявок...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = "http://localhost:5000/api";
+        const token = localStorage.getItem('adminToken');
+
+        // Обработка формы
+        document.getElementById('taskForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('tName').value,
+                price: document.getElementById('tPrice').value,
+                type: document.getElementById('tType').value,
+                desc: document.getElementById('tDesc').value
+            };
+            
+            await fetch(`${API}/admin/tasks`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': token },
+                body: JSON.stringify(data)
+            });
+            alert("Задание добавлено!");
+        };
+    </script>
+</body>
+</html>

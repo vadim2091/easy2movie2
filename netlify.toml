@@ -1,0 +1,14 @@
+[build]
+  # Папка, где лежит твой index.html (если в корне, оставь ".")
+  publish = "."
+
+[[redirects]]
+  # Это правило нужно, чтобы если ты обновишь страницу, Netlify не выдавал 404
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"

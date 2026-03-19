@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Easy Movie — Зарабатывай на оформлении карт</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { brand: '#f97316', darkBg: '#0f172a', cardBg: '#1e293b' },
+                    borderRadius: { '4xl': '2rem', '5xl': '3rem' },
+                    animation: { 
+                        'spin-slow': 'spin 8s linear infinite',
+                        'slide-in': 'slideIn 0.3s ease-out forwards',
+                        'fade-in': 'fadeIn 0.5s ease forwards'
+                    },
+                    keyframes: {
+                        slideIn: {
+                            '0%': { transform: 'translateX(100%)', opacity: 0 },
+                            '100%': { transform: 'translateX(0)', opacity: 1 }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: 0, transform: 'translateY(10px)' },
+                            '100%': { opacity: 1, transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Восстановление темы до рендера
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;800;900&display=swap');
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; transition: background-color 0.4s ease, color 0.4s ease; overflow-x: hidden; }
+        .tab-content { display: none; opacity: 0; }
+        .tab-content.active { display: block; animation: fadeIn 0.5s ease forwards; }
+        
+        /* Скроллбар */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+        
+        /* Утилиты */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
+        
+        /* Анимация скролла */
+        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s cubic-bezier(0.5, 0, 0, 1); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        
+        /* Toasts */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 16px 24px; border-radius: 16px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); animation: slideIn 0.3s ease-out forwards; }
+        .toast.success { background-color: #10b981; color: white; }
+        .toast.error { background-color: #ef4444; color: white; }
+        .toast.info { background-color: #3b82f6; color: white; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-darkBg dark:text-white min-h-screen flex flex-col">
+
+    <div id="toast-container"></div>
+
+    <header class="sticky top-0 z-50 w-full border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-darkBg/80 backdrop-blur-xl transition-colors">
+        <div class="max-w-[1400px] mx-auto px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer group" onclick="showTab('home')">
+                <div class="w-11 h-11 bg-brand rounded-2xl flex items-center justify-center text-white shadow-lg shadow-brand/30 group-hover:rotate-12 group-hover:scale-110 transition-all duration-300">
+                    <i class="fas fa-layer-group text-xl"></i>
+                </div>
+                <div class="flex flex-col text-left">
+                    <span class="text-xl font-black leading-none tracking-tighter">EASY <span class="text-brand">MOVIE</span></span>
+                    <span class="text-[10px] uppercase tracking-[3px] opacity-50 font-bold">Earn Center</span>
+                </div>
+            </div>
+
+            <nav class="hidden xl:flex items-center gap-2 bg-slate-100 dark:bg-slate-800/50 p-1.5 rounded-full border border-slate-200 dark:border-slate-700">
+                <button onclick="showTab('home')" class="nav-btn active px-5 py-2 rounded-full font-bold text-xs uppercase tracking-widest transition-all hover:bg-white dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400">Главная</button>
+                <button onclick="showTab('tasks')" class="nav-btn px-5 py-2 rounded-full font-bold text-xs uppercase tracking-widest transition-all hover:bg-white dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-brand"></span></span>
+                    Каталог
+                </button>
+                <button onclick="showTab('referrals')" class="nav-btn px-5 py-2 rounded-full font-bold text-xs uppercase tracking-widest transition-all hover:bg-white dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400">Друзья</button>
+                <button onclick="showTab('history')" class="nav-btn px-5 py-2 rounded-full font-bold text-xs uppercase tracking-widest transition-all hover:bg-white dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400">История</button>
+                <button onclick="showTab('support')" class="nav-btn px-5 py-2 rounded-full font-bold text-xs uppercase tracking-widest transition-all hover:bg-white dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400">Помощь</button>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group">
+                    <i class="fas fa-moon dark:hidden group-hover:-rotate-12 transition-transform"></i>
+                    <i class="fas fa-sun hidden dark:block text-yellow-400 group-hover:rotate-12 transition-transform"></i>
+                </button>
+                
+                <div class="hidden sm:flex items-center gap-3 bg-brand/10 px-5 py-2.5 rounded-2xl border border-brand/20 cursor-pointer hover:bg-brand/20 transition-all group" onclick="showTab('profile')">
+                    <div class="flex flex-col text-right">
+                        <span class="font-black text-brand leading-none" id="balanceDisplayHeader">2,500 🍊</span>
+                        <span class="text-[9px] uppercase font-bold text-brand/60 tracking-widest mt-0.5">Баланс</span>
+                    </div>
+                </div>
+
+                <button onclick="showTab('profile')" class="relative w-11 h-11 bg-slate-200 dark:bg-slate-700 rounded-2xl overflow-hidden border-2 border-transparent focus:border-brand hover:border-brand shadow-md transition-all">
+                    <img id="headerAvatar" src="https://ui-avatars.com/api/?name=User&background=f97316&color=fff&bold=true" alt="Avatar" class="w-full h-full object-cover">
+                    <div class="absolute -top-1 -right-1 w-3 h-3 bg-green-500 border-2 border-white dark:border-darkBg rounded-full"></div>
+                </button>
+                
+                <button class="xl:hidden w-11 h-11 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-[1400px] mx-auto px-6 py-12">
+
+        <section id="home" class="tab-content active space-y-32">
+            <div class="text-center space-y-10 py-16 relative reveal">
+                <div class="absolute top-10 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-brand/10 blur-[150px] rounded-full -z-10 animate-pulse"></div>
+                <div class="inline-flex items-center gap-3 px-6 py-2 rounded-full bg-white dark:bg-slate-800 shadow-xl border border-slate-100 dark:border-slate-700">
+                    <span class="text-brand font-black text-sm uppercase tracking-widest"><i class="fas fa-rocket mr-2"></i> Получай мандаринки за карты</span>
+                </div>
+                <h1 class="text-6xl md:text-8xl font-black leading-[0.9] tracking-tighter">
+                    ЗАРАБАТЫВАЙ НА СВОИХ <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand to-red-500">ОФОРМЛЕНИЯХ</span>
+                </h1>
+                <p class="text-xl text-slate-500 dark:text-slate-400 max-w-3xl mx-auto font-medium leading-relaxed">
+                    Easy Movie — это сервис, где банки платят тебе за оформление их продуктов. Выбирай дебетовые или кредитные карты, заказывай их для себя или друзей и получай мандаринки 🍊. Обменивай мандаринки на реальные рубли по курсу <span class="text-slate-900 dark:text-white font-black">1 🍊 = 1 ₽</span>.
+                </p>
+                <div class="flex flex-wrap justify-center gap-6 pt-6">
+                    <button onclick="showTab('tasks')" class="bg-brand hover:bg-orange-600 px-12 py-5 rounded-2xl font-black text-white shadow-2xl shadow-brand/40 transition-all hover:-translate-y-2 uppercase tracking-widest text-sm flex items-center gap-3">
+                        Перейти в каталог <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button onclick="showTab('referrals')" class="bg-white dark:bg-slate-800 px-12 py-5 rounded-2xl font-black border border-slate-200 dark:border-slate-700 hover:shadow-lg transition-all hover:-translate-y-2 uppercase tracking-widest text-sm flex items-center gap-3 text-slate-700 dark:text-slate-300">
+                        <i class="fas fa-gift text-blue-500"></i> Пригласить друзей
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 reveal">
+                <div class="p-8 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-8xl opacity-5 group-hover:scale-110 transition-transform"><i class="fas fa-wallet"></i></div>
+                    <div class="text-4xl font-black text-brand mb-2 relative z-10">145M+</div>
+                    <p class="text-xs uppercase font-bold opacity-50 tracking-widest relative z-10">Выведено рублей</p>
+                </div>
+                <div class="p-8 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-8xl opacity-5 group-hover:scale-110 transition-transform"><i class="fas fa-users"></i></div>
+                    <div class="text-4xl font-black text-blue-500 mb-2 relative z-10">312K</div>
+                    <p class="text-xs uppercase font-bold opacity-50 tracking-widest relative z-10">Счастливых пользователей</p>
+                </div>
+                <div class="p-8 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-8xl opacity-5 group-hover:scale-110 transition-transform"><i class="fas fa-building-columns"></i></div>
+                    <div class="text-4xl font-black text-green-500 mb-2 relative z-10">45</div>
+                    <p class="text-xs uppercase font-bold opacity-50 tracking-widest relative z-10">Банков-партнеров</p>
+                </div>
+                <div class="p-8 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-8xl opacity-5 group-hover:scale-110 transition-transform"><i class="fas fa-bolt"></i></div>
+                    <div class="text-4xl font-black text-purple-500 mb-2 relative z-10">1-3дн</div>
+                    <p class="text-xs uppercase font-bold opacity-50 tracking-widest relative z-10">Время проверки банком</p>
+                </div>
+            </div>
+
+            <div class="space-y-16 reveal">
+                <div class="text-center max-w-2xl mx-auto">
+                    <h2 class="text-5xl font-black tracking-tighter uppercase italic">Как это работает?</h2>
+                    <p class="opacity-60 mt-4 font-medium text-lg">Простые шаги от выбора карты до получения реальных денег на ваш счет.</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-8 relative">
+                    <div class="hidden md:block absolute top-[40px] left-[15%] w-[70%] h-1 bg-slate-200 dark:bg-slate-800 -z-10">
+                        <div class="h-full bg-brand w-1/3 animate-pulse"></div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 rounded-[40px] text-center shadow-sm hover:-translate-y-2 transition-transform">
+                        <div class="w-20 h-20 mx-auto bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-2xl font-black flex items-center justify-center rounded-full mb-8 text-slate-400">01</div>
+                        <h4 class="text-xl font-black uppercase mb-4">Выберите продукт</h4>
+                        <p class="text-sm opacity-60 leading-relaxed font-medium">Перейдите в каталог, изучите предложения. Выберите дебетовую карту или другой продукт, который вам нужен.</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border-2 border-brand p-10 rounded-[40px] text-center shadow-xl shadow-brand/10 hover:-translate-y-2 transition-transform relative">
+                        <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-brand text-white px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Текущий шаг</div>
+                        <div class="w-20 h-20 mx-auto bg-brand text-white text-2xl font-black flex items-center justify-center rounded-full mb-8 shadow-lg shadow-brand/40"><i class="fas fa-link"></i></div>
+                        <h4 class="text-xl font-black uppercase mb-4">Оформите заявку</h4>
+                        <p class="text-sm opacity-60 leading-relaxed font-medium">Получите специальную ссылку у нас, перейдите на официальный сайт банка и закажите карту напрямую. Это полностью безопасно.</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 rounded-[40px] text-center shadow-sm hover:-translate-y-2 transition-transform">
+                        <div class="w-20 h-20 mx-auto bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-2xl font-black flex items-center justify-center rounded-full mb-8 text-slate-400">03</div>
+                        <h4 class="text-xl font-black uppercase mb-4">Получите 🍊</h4>
+                        <p class="text-sm opacity-60 leading-relaxed font-medium">Получите карту курьером или в офисе, совершите первую покупку, и банк начислит вам бонус в виде мандаринок на баланс!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tasks" class="tab-content space-y-10">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal">
+                <div class="space-y-2">
+                    <h2 class="text-5xl font-black italic tracking-tighter uppercase">Каталог карт и услуг</h2>
+                    <p class="opacity-50 font-medium">Доступно <span id="tasksCount" class="font-black text-brand text-lg">0</span> проверенных предложений</p>
+                </div>
+                <div class="flex items-center gap-4 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-100 dark:border-slate-800">
+                    <div class="px-4 py-2 border-r border-slate-100 dark:border-slate-800">
+                        <span class="text-[10px] uppercase font-bold opacity-40 block">Твой статус</span>
+                        <span class="font-black text-sm text-brand"><i class="fas fa-star mr-1"></i> Новичок</span>
+                    </div>
+                    <div class="px-4 py-2">
+                        <span class="text-[10px] uppercase font-bold opacity-40 block">Бонус к доходу</span>
+                        <span class="font-black text-sm">x1.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal p-6 rounded-[35px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row gap-4">
+                <div class="relative flex-1 group">
+                    <div class="absolute inset-y-0 left-6 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-slate-400 group-focus-within:text-brand transition-colors"></i>
+                    </div>
+                    <input type="text" id="searchInput" oninput="filterTasks()" placeholder="Поиск по названию банка или типу продукта..." class="w-full bg-slate-50 dark:bg-slate-800 p-5 pl-14 rounded-[20px] outline-none border-2 border-transparent focus:border-brand/50 dark:focus:border-brand/30 transition-all font-bold placeholder:font-medium">
+                </div>
+                <div class="flex gap-2 overflow-x-auto hide-scroll pb-2 lg:pb-0 items-center">
+                    <button onclick="setCategory('Все')" class="filter-btn active px-8 py-5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-[20px] font-black text-xs uppercase tracking-widest whitespace-nowrap shadow-xl transition-all">Все задания</button>
+                    <button onclick="setCategory('Дебетовая карта')" class="filter-btn px-8 py-5 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[20px] font-bold text-xs uppercase tracking-widest whitespace-nowrap hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">Дебетовки</button>
+                    <button onclick="setCategory('Кредитная карта')" class="filter-btn px-8 py-5 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[20px] font-bold text-xs uppercase tracking-widest whitespace-nowrap hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">Кредитки</button>
+                    <button onclick="setCategory('Бизнес')" class="filter-btn px-8 py-5 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[20px] font-bold text-xs uppercase tracking-widest whitespace-nowrap hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">Счета для бизнеса</button>
+                    <button onclick="setCategory('Вакансии')" class="filter-btn px-8 py-5 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[20px] font-bold text-xs uppercase tracking-widest whitespace-nowrap hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">Работа и подработка</button>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-8" id="tasksGrid">
+                </div>
+            
+            <div id="noTasksMessage" class="hidden text-center py-32 space-y-6 bg-white dark:bg-slate-900 rounded-[40px] border border-slate-100 dark:border-slate-800">
+                <div class="w-24 h-24 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-4xl text-slate-400 mx-auto"><i class="fas fa-search-minus"></i></div>
+                <div>
+                    <h3 class="font-black text-2xl mb-2">Предложения не найдены</h3>
+                    <p class="opacity-50 font-medium max-w-sm mx-auto">Попробуйте изменить поисковой запрос или выбрать другую категорию фильтра.</p>
+                </div>
+                <button onclick="document.getElementById('searchInput').value=''; setCategory('Все');" class="px-8 py-4 bg-brand/10 text-brand rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-brand/20 transition-colors">Сбросить фильтры</button>
+            </div>
+        </section>
+
+        <section id="referrals" class="tab-content space-y-10">
+            <div class="reveal space-y-2">
+                <h2 class="text-5xl font-black italic tracking-tighter uppercase">Приглашай друзей</h2>
+                <p class="opacity-50 font-medium">Делись ссылкой с друзьями и получай % от их заработанных мандаринок!</p>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-8 reveal">
+                <div class="lg:col-span-2 bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-800 dark:to-slate-900 rounded-[40px] p-10 text-white relative overflow-hidden shadow-xl border border-slate-800/50">
+                    <div class="absolute top-0 right-0 w-[400px] h-[400px] bg-brand/20 blur-[100px] rounded-full pointer-events-none"></div>
+                    <div class="relative z-10 space-y-8">
+                        <div>
+                            <span class="px-4 py-1.5 bg-white/10 rounded-full text-[10px] font-black uppercase tracking-widest backdrop-blur-md mb-4 inline-block border border-white/10">Бонус: 10% от дохода друга</span>
+                            <h3 class="text-3xl font-black mb-2">Ваша персональная ссылка</h3>
+                            <p class="opacity-70 text-sm font-medium">Отправьте эту ссылку друзьям. Как только они начнут зарабатывать мандаринки, вы тоже будете получать бонусы!</p>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <div class="flex-1 bg-black/30 border border-white/10 rounded-2xl p-5 flex items-center justify-between backdrop-blur-sm group">
+                                <span class="font-mono text-sm opacity-80 group-hover:opacity-100 transition-opacity truncate" id="refLink">https://easymovie.ru/ref/user884120</span>
+                            </div>
+                            <button onclick="copyRefLink()" class="px-10 py-5 bg-brand text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg shadow-brand/30 hover:scale-105 transition-transform flex items-center justify-center gap-3 shrink-0">
+                                <i class="fas fa-copy"></i> Копировать
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 pt-6 border-t border-white/10">
+                            <div>
+                                <p class="text-[10px] uppercase font-bold opacity-50 tracking-widest mb-1">Переходы</p>
+                                <p class="text-2xl font-black">1,248</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase font-bold opacity-50 tracking-widest mb-1">Регистрации</p>
+                                <p class="text-2xl font-black text-blue-400">84</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] uppercase font-bold opacity-50 tracking-widest mb-1">Бонус (🍊)</p>
+                                <p class="text-2xl font-black text-brand">14,500</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[40px] p-10 flex flex-col justify-between shadow-sm">
+                    <div class="space-y-6">
+                        <h4 class="text-xl font-black uppercase tracking-widest">Ваш статус</h4>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm font-bold">
+                                <span>Новичок (10%)</span>
+                                <span class="text-brand">PRO (15%)</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div class="w-[65%] h-full bg-gradient-to-r from-brand to-yellow-400 rounded-full relative">
+                                    <div class="absolute inset-0 bg-white/20 w-full h-full animate-[slideIn_2s_linear_infinite]"></div>
+                                </div>
+                            </div>
+                            <p class="text-xs opacity-50 font-medium text-right mt-2">Осталось пригласить 16 друзей</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 p-5 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 flex items-start gap-4">
+                        <i class="fas fa-info-circle text-brand mt-1"></i>
+                        <p class="text-xs opacity-70 font-medium leading-relaxed">Друг считается активным, если он оформил хотя бы 1 продукт из каталога и получил за него мандаринки.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[40px] overflow-hidden shadow-sm reveal">
+                <div class="p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/20">
+                    <h3 class="text-xl font-black">Приглашенные друзья</h3>
+                    <button class="text-xs font-bold text-brand hover:underline">Скачать список</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/50 text-[10px] uppercase font-black tracking-widest opacity-50">
+                                <th class="p-6">ID / Дата</th>
+                                <th class="p-6">Имя</th>
+                                <th class="p-6">Статус</th>
+                                <th class="p-6 text-right">Принес мандаринок</th>
+                            </tr>
+                        </thead>
+                        <tbody id="referralsTableBody" class="text-sm font-bold divide-y divide-slate-100 dark:divide-slate-800">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="history" class="tab-content space-y-10">
+            <div class="reveal space-y-2">
+                <h2 class="text-5xl font-black italic tracking-tighter uppercase">История баланса</h2>
+                <p class="opacity-50 font-medium">Отслеживайте каждый заработанный мандарин 🍊.</p>
+            </div>
+
+            <div class="grid lg:grid-cols-4 gap-8 reveal">
+                <div class="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[40px] p-8 shadow-sm">
+                    <div class="flex justify-between items-center mb-8">
+                        <h3 class="text-xl font-black">Ваши начисления</h3>
+                        <select class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-2 rounded-xl text-xs font-bold outline-none focus:border-brand">
+                            <option>Последние 7 дней</option>
+                            <option>Этот месяц</option>
+                            <option>Прошлый месяц</option>
+                        </select>
+                    </div>
+                    <div class="h-[300px] w-full relative">
+                        <canvas id="incomeChart"></canvas>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-br from-brand to-orange-500 rounded-[30px] p-8 text-white shadow-lg shadow-brand/20 relative overflow-hidden">
+                        <i class="fas fa-coins absolute -right-4 -bottom-4 text-6xl opacity-20"></i>
+                        <p class="text-[10px] uppercase font-black tracking-widest opacity-80 mb-2 relative z-10">Всего мандаринок</p>
+                        <p class="text-4xl font-black relative z-10">128,400</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[30px] p-8 shadow-sm relative overflow-hidden group">
+                        <i class="fas fa-hourglass-half absolute -right-4 -bottom-4 text-6xl opacity-5 text-blue-500 group-hover:scale-110 transition-transform"></i>
+                        <p class="text-[10px] uppercase font-black tracking-widest opacity-50 mb-2 relative z-10">В проверке банком</p>
+                        <p class="text-4xl font-black text-blue-500 relative z-10">34,200</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[40px] overflow-hidden shadow-sm reveal">
+                <div class="p-8 border-b border-slate-100 dark:border-slate-800 flex flex-wrap justify-between items-center gap-4 bg-slate-50/50 dark:bg-slate-800/20">
+                    <h3 class="text-xl font-black">Операции</h3>
+                    <div class="flex gap-2">
+                        <button class="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold hover:border-brand transition-colors">Все</button>
+                        <button class="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold hover:border-brand transition-colors">Начисления</button>
+                        <button class="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold hover:border-brand transition-colors">Выводы</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[800px]">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/50 text-[10px] uppercase font-black tracking-widest opacity-50">
+                                <th class="p-6">ID</th>
+                                <th class="p-6">Тип / Детали</th>
+                                <th class="p-6">Дата</th>
+                                <th class="p-6">Сумма</th>
+                                <th class="p-6 text-right">Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="text-sm font-bold divide-y divide-slate-100 dark:divide-slate-800">
+                            </tbody>
+                    </table>
+                </div>
+                <div class="p-6 border-t border-slate-100 dark:border-slate-800 flex justify-center gap-2">
+                    <button class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center opacity-50 cursor-not-allowed"><i class="fas fa-chevron-left"></i></button>
+                    <button class="w-10 h-10 rounded-xl bg-brand text-white flex items-center justify-center shadow-lg shadow-brand/20">1</button>
+                    <button class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">2</button>
+                    <button class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">3</button>
+                    <button class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <section id="profile" class="tab-content max-w-6xl mx-auto space-y-8">
+            <div class="grid xl:grid-cols-12 gap-10">
+                
+                <div class="xl:col-span-4 space-y-6 reveal">
+                    <div class="p-8 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-4 shadow-sm relative overflow-hidden">
+                        <div class="absolute top-0 w-full h-32 bg-gradient-to-b from-brand/20 to-transparent"></div>
+                        <div class="relative group cursor-pointer mt-4 z-10">
+                            <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User&background=f97316&color=fff&size=200&bold=true" class="w-32 h-32 rounded-[40px] border-[6px] border-white dark:border-slate-900 shadow-2xl group-hover:scale-105 transition-transform object-cover" alt="Avatar">
+                            <div class="absolute inset-0 bg-black/60 rounded-[40px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <i class="fas fa-camera text-white text-2xl"></i>
+                            </div>
+                        </div>
+                        <div class="z-10 mt-2">
+                            <h3 class="text-3xl font-black" id="profileName">Alexander</h3>
+                            <p class="text-xs font-bold opacity-50 mt-1">ID: 884120 • Регистрация: 12.05.2024</p>
+                        </div>
+                        <div class="w-full h-[1px] bg-slate-100 dark:bg-slate-800 my-2 z-10"></div>
+                        <div class="w-full flex justify-between px-4 z-10 text-sm font-bold">
+                            <span class="opacity-60">Статус аккаунта</span>
+                            <span class="text-green-500 flex items-center gap-1"><i class="fas fa-shield-check"></i> Верифицирован</span>
+                        </div>
+                    </div>
+
+                    <div class="p-8 rounded-[40px] bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-800 dark:to-slate-900 text-white shadow-xl relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-40 h-40 bg-brand/20 rounded-full blur-3xl pointer-events-none"></div>
+                        <h4 class="text-xl font-black mb-6 relative z-10 flex justify-between items-center">
+                            Доступно
+                            <span class="text-xs px-3 py-1 bg-white/10 rounded-full">1 🍊 = 1 ₽</span>
+                        </h4>
+                        <div class="text-5xl font-black text-brand mb-8 relative z-10" id="withdrawBalance">2,500 <span class="text-2xl opacity-50 text-white">🍊</span></div>
+                        
+                        <button onclick="openModal('withdrawModal')" class="w-full bg-brand py-5 rounded-2xl font-black text-white shadow-xl shadow-brand/30 hover:scale-[1.02] hover:-translate-y-1 transition-all uppercase text-xs tracking-widest relative z-10">
+                            Обменять на рубли
+                        </button>
+                    </div>
+                </div>
+
+                <div class="xl:col-span-8 p-10 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 space-y-10 shadow-sm h-fit reveal">
+                    <div>
+                        <h3 class="text-3xl font-black mb-2">Настройки профиля</h3>
+                        <p class="opacity-50 text-sm font-medium">Ваша информация помогает нам быстрее начислять вознаграждения.</p>
+                    </div>
+
+                    <form onsubmit="saveProfile(event)" class="space-y-8">
+                        <div class="grid md:grid-cols-2 gap-8">
+                            <div class="space-y-3">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Имя</label>
+                                <input type="text" id="firstNameInput" value="Alexander" required class="w-full bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl outline-none border-2 border-transparent focus:border-brand transition-all font-bold">
+                            </div>
+                            <div class="space-y-3">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Фамилия</label>
+                                <input type="text" id="lastNameInput" placeholder="Иванов" class="w-full bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl outline-none border-2 border-transparent focus:border-brand transition-all font-bold">
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Номер телефона</label>
+                                <div class="relative">
+                                    <i class="fas fa-phone absolute left-5 top-1/2 -translate-y-1/2 opacity-40"></i>
+                                    <input type="tel" placeholder="+7 (999) 000-00-00" class="w-full bg-slate-50 dark:bg-slate-800/50 p-5 pl-12 rounded-2xl outline-none border-2 border-transparent focus:border-brand transition-all font-bold">
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2 flex items-center gap-2">Email <span class="bg-green-500/20 text-green-500 px-2 py-0.5 rounded text-[8px]">Подтвержден</span></label>
+                                <input type="email" disabled value="u***@gmail.com" class="w-full bg-slate-100 dark:bg-slate-800/30 p-5 rounded-2xl opacity-50 cursor-not-allowed font-bold">
+                            </div>
+
+                            <div class="space-y-3 md:col-span-2">
+                                <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Telegram Username (Для уведомлений)</label>
+                                <div class="relative">
+                                    <i class="fab fa-telegram absolute left-5 top-1/2 -translate-y-1/2 text-blue-500 text-lg"></i>
+                                    <input type="text" placeholder="@username" class="w-full bg-slate-50 dark:bg-slate-800/50 p-5 pl-12 rounded-2xl outline-none border-2 border-transparent focus:border-brand transition-all font-bold">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            <h4 class="font-black text-lg">Уведомления</h4>
+                            <label class="flex items-center gap-4 cursor-pointer p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                                <input type="checkbox" checked class="w-5 h-5 accent-brand cursor-pointer">
+                                <div>
+                                    <p class="font-bold text-sm">Начисления и выплаты</p>
+                                    <p class="text-xs opacity-50 font-medium">Сообщения о том, что банк подтвердил карту или деньги выведены</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-4 cursor-pointer p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                                <input type="checkbox" checked class="w-5 h-5 accent-brand cursor-pointer">
+                                <div>
+                                    <p class="font-bold text-sm">Новые предложения</p>
+                                    <p class="text-xs opacity-50 font-medium">Узнавать первым о картах с повышенными мандаринками</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                            <button type="submit" id="saveProfileBtn" class="px-12 bg-slate-900 dark:bg-white text-white dark:text-slate-900 py-5 rounded-2xl font-black shadow-xl hover:scale-[1.02] hover:-translate-y-1 transition-all uppercase text-xs tracking-widest">
+                                Сохранить изменения
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="support" class="tab-content max-w-5xl mx-auto reveal space-y-10">
+            <div class="text-center space-y-2 mb-10">
+                <h2 class="text-5xl font-black italic tracking-tighter uppercase">Помощь и Поддержка</h2>
+                <p class="opacity-50 font-medium text-lg">Есть вопросы по начислениям? Мы на связи 24/7.</p>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="p-8 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
+                        <div class="w-16 h-16 bg-blue-500/10 text-blue-500 rounded-2xl flex items-center justify-center text-3xl mb-6"><i class="fab fa-telegram-plane"></i></div>
+                        <h4 class="text-xl font-black mb-2">Наш Telegram-бот</h4>
+                        <p class="text-sm opacity-60 mb-6 leading-relaxed font-medium">Ответит на частые вопросы и покажет статус вашей заявки за секунды.</p>
+                        <a href="#" class="block w-full py-4 text-center bg-slate-50 dark:bg-slate-800 rounded-xl font-black text-xs uppercase tracking-widest hover:text-blue-500 transition-colors border border-slate-200 dark:border-slate-700">Перейти в бота</a>
+                    </div>
+                    <div class="p-8 rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
+                        <div class="w-16 h-16 bg-green-500/10 text-green-500 rounded-2xl flex items-center justify-center text-3xl mb-6"><i class="fas fa-envelope-open-text"></i></div>
+                        <h4 class="text-xl font-black mb-2">Электронная почта</h4>
+                        <p class="text-sm opacity-60 mb-6 leading-relaxed font-medium">Для сложных вопросов или если банк долго не подтверждает карту.</p>
+                        <a href="mailto:support@easymovie.ru" class="block w-full py-4 text-center bg-slate-50 dark:bg-slate-800 rounded-xl font-black text-xs uppercase tracking-widest hover:text-green-500 transition-colors border border-slate-200 dark:border-slate-700">Написать нам</a>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 flex flex-col rounded-[40px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 overflow-hidden shadow-xl h-[600px]">
+                    <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/50 backdrop-blur-md">
+                        <div class="flex items-center gap-4">
+                            <div class="relative">
+                                <div class="w-12 h-12 bg-brand rounded-full flex items-center justify-center text-white shadow-lg"><i class="fas fa-headset"></i></div>
+                                <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white dark:border-slate-900 rounded-full"></div>
+                            </div>
+                            <div>
+                                <h4 class="font-black leading-tight">Служба заботы</h4>
+                                <span class="text-[10px] font-bold text-brand uppercase tracking-widest">Онлайн</span>
+                            </div>
+                        </div>
+                        <button class="w-10 h-10 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center justify-center opacity-50"><i class="fas fa-ellipsis-v"></i></button>
+                    </div>
+                    
+                    <div class="flex-1 p-8 space-y-6 overflow-y-auto bg-slate-50/30 dark:bg-slate-900/50" id="chatArea">
+                        <div class="text-center my-4"><span class="text-[10px] uppercase font-bold opacity-30 bg-slate-200 dark:bg-slate-800 px-3 py-1 rounded-full">Сегодня, 10:42</span></div>
+                        
+                        <div class="flex gap-4">
+                            <div class="w-10 h-10 bg-brand rounded-2xl flex shrink-0 items-center justify-center text-white font-bold text-xs shadow-md"><i class="fas fa-robot"></i></div>
+                            <div class="bg-white dark:bg-slate-800 p-5 rounded-[25px] rounded-tl-none text-sm leading-relaxed max-w-[80%] font-medium border border-slate-100 dark:border-slate-700 shadow-sm">
+                                Привет, Александр! 👋 Рады видеть вас. Если вы ждете начисление мандаринок за карту, напишите название банка. Чем могу помочь?
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex gap-4">
+                        <input type="text" id="chatInput" onkeypress="handleChatKeyPress(event)" placeholder="Введите сообщение..." class="flex-1 bg-slate-50 dark:bg-slate-800 p-5 rounded-[20px] outline-none border-2 border-transparent focus:border-brand transition-all font-bold">
+                        <button onclick="sendChatMessage()" class="w-16 h-16 bg-brand text-white rounded-[20px] flex items-center justify-center shadow-lg shadow-brand/30 hover:scale-105 transition-transform text-xl"><i class="fas fa-paper-plane"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="relative bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-900 pt-24 pb-12 mt-auto">
+        <div class="max-w-[1400px] mx-auto px-6">
+            <div class="grid xl:grid-cols-5 lg:grid-cols-3 md:grid-cols-2 gap-12 mb-16">
+                
+                <div class="space-y-6 xl:col-span-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-brand rounded-xl flex items-center justify-center text-white shadow-lg shadow-brand/20 text-xl">
+                            <i class="fas fa-layer-group"></i>
+                        </div>
+                        <span class="text-3xl font-black italic tracking-tighter">EASY <span class="text-brand">MOVIE</span></span>
+                    </div>
+                    <p class="text-sm opacity-60 leading-relaxed font-medium max-w-sm">
+                        Удобный сервис, где каждый может получать реальные деньги за оформление банковских карт для себя, семьи и друзей.
+                    </p>
+                    <div class="flex items-center gap-2 px-4 py-2 bg-green-500/10 border border-green-500/20 rounded-xl w-fit">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                        </span>
+                        <span class="text-[10px] font-black text-green-600 dark:text-green-400 uppercase tracking-widest mt-0.5">Все выплаты работают штатно</span>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <h6 class="font-black uppercase text-xs tracking-[3px] text-slate-900 dark:text-white mb-8">Меню</h6>
+                    <ul class="space-y-4 text-sm font-bold opacity-60">
+                        <li><button onclick="showTab('home')" class="hover:text-brand hover:translate-x-2 transition-all block">Главная</button></li>
+                        <li><button onclick="showTab('tasks')" class="hover:text-brand hover:translate-x-2 transition-all block">Каталог карт</button></li>
+                        <li><button onclick="showTab('referrals')" class="hover:text-brand hover:translate-x-2 transition-all block">Пригласить друзей</button></li>
+                        <li><button onclick="showTab('support')" class="hover:text-brand hover:translate-x-2 transition-all block">Служба поддержки</button></li>
+                    </ul>
+                </div>
+
+                <div class="space-y-6">
+                    <h6 class="font-black uppercase text-xs tracking-[3px] text-slate-900 dark:text-white mb-8">Правила</h6>
+                    <ul class="space-y-4 text-sm font-bold opacity-60">
+                        <li><a href="#" class="hover:text-brand hover:translate-x-2 transition-all block">Пользовательское соглашение</a></li>
+                        <li><a href="#" class="hover:text-brand hover:translate-x-2 transition-all block">Политика конфиденциальности</a></li>
+                        <li><a href="#" class="hover:text-brand hover:translate-x-2 transition-all block">Как начисляются бонусы</a></li>
+                        <li><a href="#" class="hover:text-brand hover:translate-x-2 transition-all block">Реквизиты компании</a></li>
+                    </ul>
+                </div>
+
+                <div class="space-y-6">
+                    <h6 class="font-black uppercase text-xs tracking-[3px] text-slate-900 dark:text-white mb-8">Мы в соцсетях</h6>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center hover:bg-brand hover:text-white transition-all hover:-translate-y-2 border border-slate-200 dark:border-slate-800 shadow-sm text-xl">
+                            <i class="fab fa-telegram-plane"></i>
+                        </a>
+                        <a href="#" class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center hover:bg-brand hover:text-white transition-all hover:-translate-y-2 border border-slate-200 dark:border-slate-800 shadow-sm text-xl">
+                            <i class="fab fa-vk"></i>
+                        </a>
+                        <a href="#" class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center hover:bg-brand hover:text-white transition-all hover:-translate-y-2 border border-slate-200 dark:border-slate-800 shadow-sm text-xl">
+                            <i class="fab fa-youtube"></i>
+                        </a>
+                    </div>
+                    <p class="text-[10px] font-bold opacity-40 leading-relaxed uppercase mt-6">
+                        Пишите нам:<br>
+                        <a href="mailto:hello@easymovie.ru" class="text-brand">hello@easymovie.ru</a>
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-8 border-t border-slate-200 dark:border-slate-900 flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
+                <p class="text-[10px] font-black uppercase tracking-widest opacity-40">
+                    &copy; 2024-2026 Easy Movie. Все права защищены. 18+
+                </p>
+                <div class="flex gap-6 text-[10px] font-black uppercase tracking-[3px] opacity-30">
+                    <span>Надежно</span>
+                    <span>•</span>
+                    <span>Проверенные банки</span>
+                    <span>•</span>
+                    <span>SSL Защита</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="offerModal" class="fixed inset-0 z-[100] hidden bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-3xl rounded-[40px] overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 scale-95 opacity-0 transition-all duration-300" id="modalContainer">
+            <div id="modalBody" class="p-10 space-y-8 max-h-[80vh] overflow-y-auto custom-scrollbar">
+                </div>
+            <div class="p-8 bg-slate-50 dark:bg-slate-800/50 flex flex-wrap justify-between items-center gap-4 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="closeModal('offerModal', 'modalContainer')" class="px-8 py-4 font-black text-slate-500 hover:text-slate-900 dark:hover:text-white uppercase text-xs tracking-widest transition-colors">Отмена</button>
+                <button id="modalActionBtn" class="px-12 py-5 bg-brand text-white font-black rounded-2xl shadow-xl shadow-brand/30 uppercase text-xs tracking-widest hover:scale-105 transition-transform flex items-center gap-3">
+                    Получить ссылку на карту <i class="fas fa-external-link-alt"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="withdrawModal" class="fixed inset-0 z-[100] hidden bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-[40px] overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 scale-95 opacity-0 transition-all duration-300" id="withdrawContainer">
+            <div class="p-10 space-y-8">
+                <div class="text-center space-y-2">
+                    <div class="w-20 h-20 bg-brand/10 text-brand rounded-full flex items-center justify-center text-3xl mx-auto mb-4"><i class="fas fa-money-bill-wave"></i></div>
+                    <h3 class="text-3xl font-black">Обмен на рубли 💸</h3>
+                    <p class="text-sm font-medium opacity-50">У вас: <span class="text-brand font-black">2,500 🍊</span></p>
+                </div>
+
+                <div class="space-y-5">
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Сколько меняем? (Мин. 1000)</label>
+                        <input type="number" id="withdrawAmount" placeholder="1000" min="1000" class="w-full bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl outline-none border-2 border-transparent focus:border-brand transition-all font-black text-xl text-center">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Куда перевести рубли?</label>
+                        <select class="w-full bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl outline-none border-2 border-transparent focus:border-brand transition-all font-bold cursor-pointer">
+                            <option>СБП (По номеру телефона)</option>
+                            <option>Банковская карта (РФ)</option>
+                            <option>Электронный кошелек</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Ваши реквизиты</label>
+                        <input type="text" placeholder="Номер карты или телефона" class="w-full bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl outline-none border-2 border-transparent focus:border-brand transition-all font-bold text-center">
+                    </div>
+                </div>
+            </div>
+            <div class="p-8 bg-slate-50 dark:bg-slate-800/50 flex flex-col gap-4 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="processWithdraw()" class="w-full py-5 bg-brand text-white font-black rounded-2xl shadow-xl shadow-brand/30 uppercase text-xs tracking-widest hover:scale-[1.02] transition-transform">Перевести мне рубли</button>
+                <button onclick="closeModal('withdrawModal', 'withdrawContainer')" class="w-full py-4 font-black text-slate-500 uppercase text-[10px] tracking-widest hover:text-slate-900 dark:hover:text-white transition-colors">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- БАЗА ЗАДАНИЙ (Изменена под B2C) ---
+        const taskDatabase = [
+            { id: 101, type: 'Дебетовая карта', name: 'Т-Банк — Black МИР', price: 2100, link: '#', desc: 'Удобная карта для ежедневных покупок. Получайте кэшбэк до 30% рублями и пользуйтесь бесплатно при соблюдении простых условий банка.', utp: 'Бесплатное снятие наличных, кэшбэк в рублях, доставка за 1 день.', geo: 'РФ' },
+            { id: 102, type: 'Кредитная карта', name: 'Альфа-Банк — Год без %', price: 3400, link: '#', desc: 'Самая популярная кредитка среди наших пользователей. Целый год без процентов на покупки и бесплатное обслуживание навсегда.', utp: '365 дней без %, 0₽ обслуживание навсегда.', geo: 'РФ' },
+            { id: 103, type: 'Бизнес', name: 'Точка Банк — Открытие счета', price: 6500, link: '#', desc: 'У вас есть ИП или ООО? Откройте расчетный счет полностью онлайн и получите огромный бонус от нас.', utp: 'Бесплатное открытие, бонусы от партнеров на 300 000₽.', geo: 'РФ' },
+            { id: 104, type: 'Дебетовая карта', name: 'Газпромбанк — Умная карта', price: 1800, link: '#', desc: 'Карта с умным кэшбэком, который подстраивается под ваши траты. Начисляет максимум в той категории, где вы потратили больше всего.', utp: 'Кэшбэк до 10% в топ-категории, мили или рубли на выбор.', geo: 'РФ' },
+            { id: 105, type: 'Вакансии', name: 'Яндекс Еда — Курьер', price: 12000, link: '#', desc: 'Нужна подработка? Станьте курьером, выполните первый заказ и получите от нас шикарный бонус в мандаринках.', utp: 'Ежедневные выплаты, свободный график.', geo: 'Города РФ' },
+            { id: 106, type: 'Кредитная карта', name: 'ВТБ — Карта возможностей', price: 2900, link: '#', desc: 'Отличная карта на всякий случай с лимитом до 1 млн рублей и беспроцентным периодом до 200 дней.', utp: '200 дней без %, снятие без комиссии в первые 30 дней.', geo: 'РФ' },
+            { id: 107, type: 'Дебетовая карта', name: 'Уралсиб — Прибыль', price: 1600, link: '#', desc: 'Карта с начислением процента на остаток. Ваши деньги работают на вас, пока просто лежат на карте.', utp: 'До 13% на остаток по счету, бесплатная оплата ЖКХ.', geo: 'РФ' },
+            { id: 108, type: 'Бизнес', name: 'Т-Банк Бизнес', price: 7200, link: '#', desc: 'Открытие счета для бизнеса за 5 минут. Удобно для предпринимателей и фрилансеров со статусом ИП.', utp: '2 месяца бесплатного обслуживания, удобное приложение.', geo: 'РФ' },
+            { id: 109, type: 'Дебетовая карта', name: 'МТС Банк — Скидка везде', price: 1500, link: '#', desc: 'Вместо сложного кэшбэка эта карта дает прямую скидку 3% на все покупки в интернете.', utp: 'Скидка 3% в онлайне, виртуальная карта за 1 минуту.', geo: 'РФ' },
+            { id: 110, type: 'Кредитная карта', name: 'Росбанк — 120 на ВСЁ Plus', price: 3100, link: '#', desc: 'Удобная кредитка с грейс-периодом 120 дней, который распространяется даже на снятие наличных.', utp: 'Снятие и переводы без %, низкая ставка.', geo: 'РФ' },
+            { id: 111, type: 'Дебетовая карта', name: 'Свой Банк — Своя Карта', price: 1400, link: '#', desc: 'Полностью бесплатная карта с отличными условиями. Идеально для тех, кто хочет заработать мандаринки быстро.', utp: 'Абсолютно бесплатная, кэшбэк до 10%.', geo: 'РФ' },
+            { id: 112, type: 'Вакансии', name: 'Ozon — Работа на складе', price: 8500, link: '#', desc: 'Устройтесь на работу в Ozon, выйдите на первую смену и мы подарим вам бонус.', utp: 'Трудоустройство за день, ДМС, питание.', geo: 'РФ' }
+        ];
+
+        // --- БАЗА ИСТОРИИ ---
+        const transactionHistory = [
+            { id: 'TRX-9942', type: 'Обмен на рубли (СБП)', date: '18 Мар 2026, 14:30', amount: '-5000', status: 'Успешно', color: 'text-green-500' },
+            { id: 'TRX-9941', type: 'Карта (Альфа-Банк)', date: '17 Мар 2026, 09:15', amount: '+3400', status: 'В проверке', color: 'text-blue-500' },
+            { id: 'TRX-9940', type: 'Бонус за друга', date: '16 Мар 2026, 22:10', amount: '+120', status: 'Зачислено', color: 'text-brand' },
+            { id: 'TRX-9939', type: 'Карта (Т-Банк)', date: '15 Мар 2026, 11:05', amount: '+2100', status: 'Зачислено', color: 'text-brand' },
+            { id: 'TRX-9938', type: 'Обмен на рубли (СБП)', date: '10 Мар 2026, 18:00', amount: '-10000', status: 'Успешно', color: 'text-green-500' },
+            { id: 'TRX-9937', type: 'Вакансия (Яндекс)', date: '05 Мар 2026, 13:45', amount: '+12000', status: 'Отклонено', color: 'text-red-500' },
+        ];
+
+        // --- БАЗА РЕФЕРАЛОВ ---
+        const referralData = [
+            { id: 1, date: '18.03', name: '@crypto_king', status: 'Оформляет', income: '1,450' },
+            { id: 2, date: '15.03', name: 'Ivan S.', status: 'Пока думает', income: '0' },
+            { id: 3, date: '12.03', name: '@maria_top', status: 'Оформляет', income: '4,200' },
+            { id: 4, date: '10.03', name: 'Alex W.', status: 'Оформляет', income: '8,900' },
+        ];
+
+        // --- ИНИЦИАЛИЗАЦИЯ И РЕНДЕР ---
+        let currentCategory = 'Все';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initObserver();
+            filterTasks();
+            renderHistory();
+            renderReferrals();
+            initChart();
+        });
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => {
+                t.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
+            });
+
+            document.getElementById(id).classList.add('active');
+            
+            const activeBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick').includes(id));
+            if(activeBtn) {
+                activeBtn.classList.add('bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            setTimeout(() => {
+                const reveals = document.querySelectorAll(`#${id} .reveal`);
+                reveals.forEach((el, index) => {
+                    el.style.transitionDelay = `${index * 100}ms`;
+                    el.classList.add('active');
+                });
+            }, 50);
+        }
+
+        function initObserver() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        function setCategory(category) {
+            currentCategory = category;
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if(btn.innerText.toLowerCase().includes(category.toLowerCase().split(' ')[0]) || (category === 'Все' && btn.innerText === 'Все задания')) {
+                    btn.classList.add('bg-slate-900', 'dark:bg-white', 'text-white', 'dark:text-slate-900', 'shadow-xl');
+                    btn.classList.remove('bg-slate-50', 'dark:bg-slate-800', 'text-slate-500', 'dark:text-slate-400');
+                } else {
+                    btn.classList.remove('bg-slate-900', 'dark:bg-white', 'text-white', 'dark:text-slate-900', 'shadow-xl');
+                    btn.classList.add('bg-slate-50', 'dark:bg-slate-800', 'text-slate-500', 'dark:text-slate-400');
+                }
+            });
+            
+            filterTasks();
+        }
+
+        function filterTasks() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            
+            const filtered = taskDatabase.filter(task => {
+                const matchSearch = task.name.toLowerCase().includes(query) || task.desc.toLowerCase().includes(query);
+                const matchCategory = currentCategory === 'Все' || task.type.includes(currentCategory);
+                return matchSearch && matchCategory;
+            });
+
+            document.getElementById('tasksCount').innerText = filtered.length;
+            const grid = document.getElementById('tasksGrid');
+            const noMsg = document.getElementById('noTasksMessage');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                noMsg.classList.remove('hidden');
+                return;
+            }
+
+            noMsg.classList.add('hidden');
+            grid.innerHTML = filtered.map((task, idx) => `
+                <div class="p-8 rounded-[35px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-2xl hover:border-brand/50 transition-all duration-300 group flex flex-col h-full animate-fade-in" style="animation-delay: ${idx * 50}ms">
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start mb-6">
+                            <span class="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 group-hover:bg-brand/10 group-hover:text-brand group-hover:border-brand/20 transition-colors">${task.type}</span>
+                            <div class="text-xl font-black text-brand bg-brand/5 px-3 py-1 rounded-xl">+${task.price.toLocaleString()} 🍊</div>
+                        </div>
+                        <h4 class="text-xl font-black mb-3 leading-tight">${task.name}</h4>
+                        <p class="text-sm opacity-60 mb-6 font-medium line-clamp-3">${task.desc}</p>
+                    </div>
+                    <button onclick="openOfferModal(${task.id})" class="w-full py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-black text-xs uppercase tracking-widest group-hover:bg-brand group-hover:text-white transition-all hover:scale-[1.02] shadow-sm mt-auto">Подробнее</button>
+                </div>
+            `).join('');
+        }
+
+        function openOfferModal(id) {
+            const task = taskDatabase.find(t => t.id === id);
+            document.getElementById('modalBody').innerHTML = `
+                <div class="flex items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
+                    <div class="w-20 h-20 bg-gradient-to-br from-brand to-orange-400 rounded-[25px] flex items-center justify-center text-white text-3xl shadow-xl shadow-brand/20 shrink-0"><i class="fas fa-gem"></i></div>
+                    <div>
+                        <h2 class="text-3xl font-black italic tracking-tighter uppercase leading-none mb-2">${task.name}</h2>
+                        <div class="flex gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                            <span class="bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded">ID: ${task.id}</span>
+                            <span class="bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded"><i class="fas fa-globe-europe"></i> ${task.geo}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-y-6">
+                    <div class="bg-brand/5 border border-brand/20 p-6 rounded-[30px]">
+                        <p class="text-[10px] uppercase font-black opacity-50 tracking-widest mb-2 text-brand">Ваш бонус за оформление</p>
+                        <p class="text-5xl font-black text-brand">${task.price.toLocaleString()} 🍊</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h4 class="font-black text-lg flex items-center gap-2"><i class="fas fa-info-circle text-brand"></i> Что это за карта?</h4>
+                        <p class="text-sm font-medium opacity-70 leading-relaxed bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl">${task.desc}</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h4 class="font-black text-lg flex items-center gap-2"><i class="fas fa-bolt text-yellow-500"></i> Преимущества банка</h4>
+                        <div class="bg-slate-50 dark:bg-slate-800 p-5 rounded-2xl font-bold text-sm flex gap-3">
+                            <i class="fas fa-check-circle text-green-500 mt-1"></i>
+                            <span>${task.utp}</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h4 class="font-black text-lg flex items-center gap-2 text-red-500"><i class="fas fa-exclamation-triangle"></i> Важные условия начисления</h4>
+                        <ul class="list-disc list-inside text-sm font-medium opacity-70 space-y-1 ml-2">
+                            <li>Карта должна быть активирована</li>
+                            <li>Нужно совершить первую покупку в магазине от 100₽</li>
+                            <li>У вас не должно быть активных карт этого банка</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('modalActionBtn').onclick = () => {
+                showToast('Ссылка на банк успешно сгенерирована!', 'success');
+                closeModal('offerModal', 'modalContainer');
+            };
+
+            openModal('offerModal');
+        }
+
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            const container = modal.children[0];
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                container.classList.remove('scale-95', 'opacity-0');
+                container.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeModal(modalId, containerId) {
+            const modal = document.getElementById(modalId);
+            const container = document.getElementById(containerId);
+            container.classList.remove('scale-100', 'opacity-100');
+            container.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function saveProfile(e) {
+            e.preventDefault();
+            const fName = document.getElementById('firstNameInput').value;
+            const btn = document.getElementById('saveProfileBtn');
+            
+            document.getElementById('profileName').innerText = fName || 'Пользователь';
+            
+            btn.innerHTML = '<i class="fas fa-check"></i> Сохранено';
+            btn.classList.replace('bg-slate-900', 'bg-green-500');
+            btn.classList.replace('dark:bg-white', 'dark:bg-green-500');
+            btn.classList.replace('dark:text-slate-900', 'dark:text-white');
+            
+            showToast('Настройки профиля успешно сохранены.', 'success');
+            
+            setTimeout(() => {
+                btn.innerHTML = 'Сохранить изменения';
+                btn.classList.replace('bg-green-500', 'bg-slate-900');
+                btn.classList.replace('dark:bg-green-500', 'dark:bg-white');
+                btn.classList.replace('dark:text-white', 'dark:text-slate-900');
+            }, 2000);
+        }
+
+        function processWithdraw() {
+            const amount = document.getElementById('withdrawAmount').value;
+            if(!amount || amount < 1000) {
+                showToast('Минимальная сумма вывода 1000 🍊', 'error');
+                return;
+            }
+            if(amount > 2500) {
+                showToast('Недостаточно мандаринок на балансе', 'error');
+                return;
+            }
+            
+            closeModal('withdrawModal', 'withdrawContainer');
+            showToast('Заявка на перевод успешно создана. Рубли скоро поступят!', 'info');
+            document.getElementById('withdrawBalance').innerHTML = `${2500 - amount} <span class="text-2xl opacity-50 text-white">🍊</span>`;
+            document.getElementById('balanceDisplayHeader').innerText = `${2500 - amount} 🍊`;
+        }
+
+        function copyRefLink() {
+            const text = document.getElementById('refLink').innerText;
+            navigator.clipboard.writeText(text);
+            showToast('Ссылка скопирована! Отправьте её друзьям.', 'success');
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = transactionHistory.map(tr => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td class="p-6 font-mono opacity-50">${tr.id}</td>
+                    <td class="p-6">${tr.type}</td>
+                    <td class="p-6 opacity-70">${tr.date}</td>
+                    <td class="p-6 font-black ${tr.color}">${tr.amount} 🍊</td>
+                    <td class="p-6 text-right"><span class="px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[10px] uppercase tracking-widest">${tr.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderReferrals() {
+            const tbody = document.getElementById('referralsTableBody');
+            tbody.innerHTML = referralData.map(ref => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td class="p-6 opacity-50 font-mono">#0${ref.id} / ${ref.date}</td>
+                    <td class="p-6">${ref.name}</td>
+                    <td class="p-6">
+                        <span class="px-2 py-1 ${ref.status === 'Оформляет' ? 'bg-green-500/10 text-green-500' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'} rounded text-[10px] uppercase tracking-widest">${ref.status}</span>
+                    </td>
+                    <td class="p-6 text-right font-black text-brand">${ref.income} 🍊</td>
+                </tr>
+            `).join('');
+        }
+
+        function handleChatKeyPress(e) {
+            if(e.key === 'Enter') sendChatMessage();
+        }
+
+        function sendChatMessage() {
+        // Данные для Telegram
+const TG_TOKEN = "8648309291:AAGLeQT72rvRFVsdw_dZdeSjwmgFKYb_Sa8";
+const TG_CHAT_ID = "ВАШ_CHAT_ID"; // Замените на ваш ID (инструкция ниже)
+
+async function sendChatMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if(!text) return;
+
+    const chatArea = document.getElementById('chatArea');
+    const userName = document.getElementById('profileName').innerText;
+    
+    // 1. Отображаем сообщение в интерфейсе сайта
+    const userHtml = `
+        <div class="flex gap-4 justify-end animate-slide-in">
+            <div class="bg-brand text-white p-5 rounded-[25px] rounded-tr-none text-sm leading-relaxed max-w-[80%] font-medium shadow-md">
+                ${text}
+            </div>
+        </div>
+    `;
+    chatArea.insertAdjacentHTML('beforeend', userHtml);
+    input.value = '';
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    // 2. Отправляем сообщение в Telegram
+    const messageToTg = `🔔 *Новое сообщение из чата!*\n👤 Имя: ${userName}\n💬 Текст: ${text}`;
+    
+    try {
+        const response = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                chat_id: TG_CHAT_ID,
+                text: messageToTg,
+                parse_mode: 'Markdown'
+            })
+        });
+
+        if (response.ok) {
+            showToast('Сообщение отправлено в поддержку!', 'success');
+        } else {
+            console.error('Ошибка TG API');
+        }
+    } catch (error) {
+        console.error('Ошибка сети:', error);
+    }
+
+    // 3. Имитируем автоответ бота на сайте (через 1.5 сек)
+    setTimeout(() => {
+        const botHtml = `
+            <div class="flex gap-4 animate-slide-in">
+                <div class="w-10 h-10 bg-brand rounded-2xl flex shrink-0 items-center justify-center text-white font-bold text-xs shadow-md"><i class="fas fa-robot"></i></div>
+                <div class="bg-white dark:bg-slate-800 p-5 rounded-[25px] rounded-tl-none text-sm leading-relaxed max-w-[80%] font-medium border border-slate-100 dark:border-slate-700 shadow-sm">
+                    Ваше сообщение доставлено операторам в Telegram. Ожидайте ответа! 🍊
+                </div>
+            </div>
+        `;
+        chatArea.insertAdjacentHTML('beforeend', botHtml);
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }, 1500);
+}
+            setTimeout(() => {
+                const typingHtml = `
+                    <div id="typingIndicator" class="flex gap-4 animate-fade-in">
+                        <div class="w-10 h-10 bg-brand rounded-2xl flex shrink-0 items-center justify-center text-white font-bold text-xs shadow-md"><i class="fas fa-robot"></i></div>
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-[25px] rounded-tl-none border border-slate-100 dark:border-slate-700 shadow-sm flex items-center gap-2">
+                            <span class="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></span>
+                            <span class="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+                            <span class="w-2 h-2 bg-slate-400 rounded-full animate-bounce" style="animation-delay: 0.4s"></span>
+                        </div>
+                    </div>
+                `;
+                chatArea.insertAdjacentHTML('beforeend', typingHtml);
+                chatArea.scrollTop = chatArea.scrollHeight;
+
+                setTimeout(() => {
+                    document.getElementById('typingIndicator').remove();
+                    let reply = "Спасибо! Сейчас передам вопрос живому оператору, он подключится в течение 5 минут.";
+                    if(text.toLowerCase().includes('проверка') || text.toLowerCase().includes('банк')) reply = "Обычно банк передает нам информацию о том, что вы забрали карту, за 1-3 рабочих дня. Как только получим сигнал — мандаринки сразу появятся на балансе!";
+                    if(text.toLowerCase().includes('рубл') || text.toLowerCase().includes('вывод')) reply = "Поменять мандаринки на рубли можно во вкладке 'Профиль', если у вас накопилось от 1000 🍊. Переводы делаем за 24 часа.";
+                    
+                    const botHtml = `
+                        <div class="flex gap-4 animate-slide-in">
+                            <div class="w-10 h-10 bg-brand rounded-2xl flex shrink-0 items-center justify-center text-white font-bold text-xs shadow-md"><i class="fas fa-robot"></i></div>
+                            <div class="bg-white dark:bg-slate-800 p-5 rounded-[25px] rounded-tl-none text-sm leading-relaxed max-w-[80%] font-medium border border-slate-100 dark:border-slate-700 shadow-sm">
+                                ${reply}
+                            </div>
+                        </div>
+                    `;
+                    chatArea.insertAdjacentHTML('beforeend', botHtml);
+                    chatArea.scrollTop = chatArea.scrollHeight;
+                }, 1500);
+
+            }, 500);
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                updateChartTheme(false);
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                updateChartTheme(true);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let icon = 'fa-info-circle';
+            if(type === 'success') icon = 'fa-check-circle';
+            if(type === 'error') icon = 'fa-exclamation-circle';
+
+            toast.innerHTML = `<i class="fas ${icon} text-lg"></i> ${message}`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.3s ease-in forwards';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        let incomeChartInstance = null;
+        function initChart() {
+            const ctx = document.getElementById('incomeChart').getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? '#1e293b' : '#f1f5f9';
+
+            incomeChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['12 Мар', '13 Мар', '14 Мар', '15 Мар', '16 Мар', '17 Мар', '18 Мар'],
+                    datasets: [{
+                        label: 'Мандаринки (🍊)',
+                        data: [1200, 1900, 3000, 5000, 2100, 3400, 4200],
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        borderWidth: 4,
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#f97316',
+                        pointBorderWidth: 3,
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: isDark ? '#0f172a' : '#ffffff',
+                            titleColor: isDark ? '#ffffff' : '#0f172a',
+                            bodyColor: '#f97316',
+                            borderColor: isDark ? '#1e293b' : '#e2e8f0',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            titleFont: { size: 14, family: "'Plus Jakarta Sans', sans-serif" },
+                            bodyFont: { size: 16, weight: 'bold', family: "'Plus Jakarta Sans', sans-serif" }
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: gridColor, drawBorder: false },
+                            ticks: { color: textColor, font: { family: "'Plus Jakarta Sans', sans-serif", weight: 'bold' } }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { family: "'Plus Jakarta Sans', sans-serif", weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartTheme(isDark) {
+            if(!incomeChartInstance) return;
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? '#1e293b' : '#f1f5f9';
+            
+            incomeChartInstance.options.scales.y.grid.color = gridColor;
+            incomeChartInstance.options.scales.y.ticks.color = textColor;
+            incomeChartInstance.options.scales.x.ticks.color = textColor;
+            incomeChartInstance.options.plugins.tooltip.backgroundColor = isDark ? '#0f172a' : '#ffffff';
+            incomeChartInstance.options.plugins.tooltip.titleColor = isDark ? '#ffffff' : '#0f172a';
+            incomeChartInstance.options.plugins.tooltip.borderColor = isDark ? '#1e293b' : '#e2e8f0';
+            
+            incomeChartInstance.update();
+        }
+    </script>
+</body>
+</html>
